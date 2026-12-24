@@ -226,6 +226,20 @@ class MainActivity : ComponentActivity() {
                             }
                             "Search" -> {
                                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                    Button(
+                                        onClick = {
+                                            val target = query.ifBlank { "" }
+                                            val url = "https://music.youtube.com/search?q=" + android.net.Uri.encode(target)
+                                            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF28232D))
+                                    ) {
+                                        Icon(Icons.Default.OpenInNew, null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Open in YouTube Music")
+                                    }
+                                    Spacer(Modifier.height(14.dp))
                                     OutlinedTextField(
                                         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                                         placeholder = { Text("Artists, songs, albums") }, leadingIcon = { Icon(Icons.Default.Search, null) },
@@ -487,6 +501,16 @@ private fun NowPlayingSheet(
     onSelect: (Track) -> Unit
 ) {
     var showQueue by remember { mutableStateOf(false) }
+    var lyrics by remember(track?.id) { mutableStateOf<String?>(null) }
+    var lyricsLoading by remember(track?.id) { mutableStateOf(false) }
+    var showLyrics by remember(track?.id) { mutableStateOf(false) }
+    LaunchedEffect(track?.id) {
+        if (track != null) {
+            lyricsLoading = true
+            lyrics = LyricsRepository.fetch(track)
+            lyricsLoading = false
+        }
+    }
     Box(Modifier.fillMaxSize().background(Color(0xFF090A10))) {
         if (!track?.artworkUri.isNullOrBlank()) {
             AsyncImage(model = track?.artworkUri, contentDescription = null, modifier = Modifier.fillMaxWidth().height(440.dp), contentScale = ContentScale.Crop)
@@ -512,6 +536,31 @@ private fun NowPlayingSheet(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(track?.artist ?: "Your offline library", color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
                 Icon(Icons.Default.FavoriteBorder, "Favorite", tint = Color(0xFFFF8FA3))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                TextButton(onClick = { showLyrics = !showLyrics }) {
+                    Icon(Icons.Default.Lyrics, null, tint = Color(0xFFFF9CAF))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (showLyrics) "Hide lyrics" else "Lyrics")
+                }
+                if (lyricsLoading) {
+                    Text("Finding lyrics…", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
+                }
+            }
+            if (showLyrics) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 150.dp),
+                    color = Color.White.copy(alpha = 0.07f),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Text(
+                        lyrics ?: if (lyricsLoading) "Searching online lyrics…" else "Lyrics not found for this track.",
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(14.dp),
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 13.sp,
+                        lineHeight = 21.sp
+                    )
+                }
             }
             Slider(value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f, onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..duration.coerceAtLeast(1L).toFloat(), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.25f)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
