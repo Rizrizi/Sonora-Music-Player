@@ -35,13 +35,14 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String)
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String, val folder: String)
 
 class MainActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private var equalizer: Equalizer? = null
     private var bass: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private val libraryStore by lazy { LibraryStore(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +59,12 @@ class MainActivity : ComponentActivity() {
             var surround by remember { mutableFloatStateOf(0.35f) }
             var bands by remember { mutableStateOf(List(10) { 0f }) }
             var position by remember { mutableLongStateOf(0L) }
+            var favorites by remember { mutableStateOf(libraryStore.favorites()) }
+            var playCounts by remember { mutableStateOf(libraryStore.playCounts()) }
+            var playlists by remember { mutableStateOf(libraryStore.playlists()) }
+            var selectedPlaylist by remember { mutableStateOf("") }
+            var playlistName by remember { mutableStateOf("") }
+            var libraryFilter by remember { mutableStateOf("Songs") }
             val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) tracks = loadTracks()
@@ -114,15 +121,37 @@ class MainActivity : ComponentActivity() {
                                     Text("Recently added", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
                                 }
-                                TrackList(tracks.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playing = true })
+                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
                             }
                             "Library", "Folders", "Playlists" -> {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your music") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
                                 Spacer(Modifier.height(12.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("Songs", "Albums", "Artists", "Top trends").forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+                                if (tab == "Folders") {
+                                    tracks.groupBy { it.folder }.toSortedMap().forEach { (folder, songs) ->
+                                        Row(Modifier.fillMaxWidth().clickable { query = folder }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.Folder, null, tint = Color(0xFFFF8B64)); Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(folder, fontWeight = FontWeight.SemiBold); Text("${songs.size} tracks", color = Color.Gray, fontSize = 11.sp) }
+                                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                                        }
+                                    }
+                                    TrackList(tracks.filter { it.folder.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                } else if (tab == "Playlists") {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        OutlinedTextField(playlistName, { playlistName = it }, Modifier.weight(1f), placeholder = { Text("New playlist name") }, singleLine = true)
+                                        IconButton(onClick = { if (playlistName.isNotBlank()) { playlists = libraryStore.createPlaylist(playlistName); selectedPlaylist = playlistName.trim(); playlistName = "" } }) { Icon(Icons.Default.AddCircle, "Create playlist", tint = Color(0xFFFF8B64)) }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { playlists.keys.forEach { name -> FilterChip(selected = selectedPlaylist == name, onClick = { selectedPlaylist = name }, label = { Text(name) }) } }
+                                    val playlistTracks = tracks.filter { it.id in playlists[selectedPlaylist].orEmpty() }
+                                    if (selectedPlaylist.isNotBlank()) Text("Tap + on a song to add it to $selectedPlaylist", color = Color.Gray, fontSize = 11.sp)
+                                    TrackList(playlistTracks, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                    Text("Add songs", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                                    TrackList(tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) }, onAddToPlaylist = { if (selectedPlaylist.isNotBlank()) playlists = libraryStore.addToPlaylist(selectedPlaylist, it.id) })
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("Songs", "Top trends", "Favorites").forEach { chip -> FilterChip(selected = libraryFilter == chip, onClick = { libraryFilter = chip }, label = { Text(chip) }) }
+                                    }
+                                    val filtered = when (libraryFilter) { "Top trends" -> tracks.sortedByDescending { playCounts[it.id] ?: 0 }; "Favorites" -> tracks.filter { it.id in favorites }; else -> tracks }
+                                    TrackList(filtered.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
                                 }
-                                TrackList(tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playing = true })
                             }
                             "Settings" -> {
                                 Text("Audio experience", fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -160,12 +189,13 @@ class MainActivity : ComponentActivity() {
 
     private fun loadTracks(): List<Track> {
         val list = mutableListOf<Track>()
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA)
         contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
             val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID); val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-            val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST); val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM); val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST); val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM); val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION); val data = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             while (c.moveToNext()) { val songId = c.getLong(id); val uri = android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
-                list.add(Track(songId, c.getString(title) ?: "Unknown", c.getString(artist) ?: "Unknown artist", c.getString(album) ?: "", c.getLong(duration), uri.toString())) }
+                val path = c.getString(data).orEmpty(); val folder = path.substringBeforeLast("/", "Music").substringAfterLast("/").ifBlank { "Music" }
+                list.add(Track(songId, c.getString(title) ?: "Unknown", c.getString(artist) ?: "Unknown artist", c.getString(album) ?: "", c.getLong(duration), uri.toString(), folder)) }
         }
         return list
     }
@@ -202,13 +232,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit) {
+private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, favoriteIds: Set<Long> = emptySet(), onToggleFavorite: (Track) -> Unit = {}, onAddToPlaylist: ((Track) -> Unit)? = null) {
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 310.dp)) {
         items(tracks) { track ->
             Row(Modifier.fillMaxWidth().clickable { onPlay(track) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF56352F), Color(0xFF252A3A)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color(0xFFFFA17D)) }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold); Text(track.artist, maxLines = 1, color = Color.Gray, fontSize = 12.sp) }
                 Text(formatTime(track.duration), color = Color.Gray, fontSize = 11.sp)
+                IconButton(onClick = { onToggleFavorite(track) }, modifier = Modifier.size(34.dp)) { Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favorite", tint = if (track.id in favoriteIds) Color(0xFFFF7952) else Color.Gray, modifier = Modifier.size(18.dp)) }
+                if (onAddToPlaylist != null) IconButton(onClick = { onAddToPlaylist(track) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Add, "Add to playlist", tint = Color(0xFFFFA17D), modifier = Modifier.size(18.dp)) }
             }
         }
     }
