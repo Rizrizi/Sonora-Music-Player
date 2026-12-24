@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
                                             Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
                                         }
                                     }
-                                    TrackList(tracks.filter { it.folder.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
+                                    if (query.isNotBlank()) TrackList(tracks.filter { it.folder.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                                 } else if (tab == "Playlists") {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         OutlinedTextField(playlistName, { playlistName = it }, Modifier.weight(1f), placeholder = { Text("New playlist name") }, singleLine = true)
