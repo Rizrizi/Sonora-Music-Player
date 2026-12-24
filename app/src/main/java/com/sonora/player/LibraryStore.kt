@@ -67,7 +67,7 @@ class LibraryStore(context: Context) {
         val json = JSONObject()
         value.forEach { (name, ids) ->
             val array = JSONArray()
-            ids.forEach(array::put)
+            ids.forEach { id -> array.put(id) }
             json.put(name, array)
         }
         prefs.edit().putString("playlists", json.toString()).apply()
