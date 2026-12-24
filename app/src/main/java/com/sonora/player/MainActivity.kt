@@ -278,11 +278,12 @@ class MainActivity : ComponentActivity() {
     private fun play(index: Int, tracks: List<Track>) {
         if (tracks.isEmpty() || index !in tracks.indices) return
         val queue = tracks.map { item ->
-            val metadata = MediaMetadata.Builder()
+            val metadataBuilder = MediaMetadata.Builder()
                 .setTitle(item.title)
                 .setArtist(item.artist)
                 .setAlbumTitle(item.album)
-                .build()
+            item.artworkUri?.let { metadataBuilder.setArtworkUri(android.net.Uri.parse(it)) }
+            val metadata = metadataBuilder.build()
             MediaItem.Builder().setUri(item.uri).setMediaMetadata(metadata).build()
         }
         player?.setMediaItems(queue, index, 0L)
