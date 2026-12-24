@@ -15,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -102,7 +104,7 @@ class MainActivity : ComponentActivity() {
                             listOf("Listen", "Library", "Folders", "Playlists", "Settings").forEach { item ->
                                 NavigationBarItem(selected = tab == item, onClick = { tab = item },
                                     icon = { Icon(when(item) { "Listen" -> Icons.Default.GraphicEq; "Library" -> Icons.Default.LibraryMusic; "Folders" -> Icons.Default.Folder; "Playlists" -> Icons.Default.QueueMusic; else -> Icons.Default.Tune }, null) },
-                                    label = { Text(item, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFFFF744D), indicatorColor = Color(0xFF33221F), unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
+                                    label = { Text(item, fontSize = 9.sp, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Color(0xFFFF744D), indicatorColor = Color(0xFF33221F), unselectedIconColor = Color.Gray, unselectedTextColor = Color.Gray))
                             }
                         }
                     }
@@ -111,16 +113,17 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
                                 Text("SONORA", color = Color(0xFFFF7952), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                                Text(when(tab) { "Listen" -> "Good evening"; "Library" -> "Your library"; else -> tab }, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                                Text(when(tab) { "Listen" -> "Good evening"; "Library" -> "Your library"; else -> tab }, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF20232D)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Headphones, null, tint = Color(0xFFFF8B64)) }
                         }
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(14.dp))
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
                         when(tab) {
                             "Listen" -> {
                                 Text("YOUR SOUND. YOUR WAY.", color = Color.Gray, fontSize = 10.sp, letterSpacing = 2.sp)
                                 Spacer(Modifier.height(12.dp))
-                                Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF693A32), Color(0xFF272B40), Color(0xFF171923))))) {
+                                Box(Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF693A32), Color(0xFF272B40), Color(0xFF171923))))) {
                                     Column(Modifier.align(Alignment.CenterStart).padding(22.dp)) {
                                         Text("OFFLINE, UNLIMITED", color = Color(0xFFFFB18E), fontSize = 10.sp, letterSpacing = 2.sp)
                                         Text("Feel every\nfrequency.", fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
@@ -133,7 +136,7 @@ class MainActivity : ComponentActivity() {
                                     Text("Most played", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
                                 }
-                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
+                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(3), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                             }
                             "Library", "Folders", "Playlists" -> {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your music") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
@@ -166,6 +169,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             "Settings" -> {
+                                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                                 Text("Audio experience", fontSize = 19.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(12.dp))
                                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF171A24)), shape = RoundedCornerShape(22.dp)) {
@@ -220,9 +224,11 @@ class MainActivity : ComponentActivity() {
                                         Text("Effects are device-dependent. Licensed Dolby Atmos is not included.", color = Color.Gray, fontSize = 10.sp)
                                     }
                                 }
+                                }
                             }
                         }
-                        Spacer(Modifier.weight(1f))
+                        }
+
                         if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L, { target -> player?.seekTo(target) }, { showNowPlaying = true })
                         if (showNowPlaying && tracks.isNotEmpty()) {
                             Dialog(onDismissRequest = { showNowPlaying = false }) {
