@@ -1,33 +1,45 @@
 # Sonora — offline music player
 
-A native Android / Jetpack Compose starter for an Apple-inspired offline music player.
+A native Android / Jetpack Compose music player starter with a premium, Apple-inspired dark visual direction.
 
-## Included in this first build
-- Device music library via MediaStore
-- Track list, search, duration display and mini-player
-- Media3 playback engine
-- 10-band EQ interface, bass enhancement and virtualizer effect hooks
-- Dark graphite / warm coral visual direction
-- GitHub Actions APK build and release workflow
+## Implemented in the current source
+- Offline device music scanning through Android MediaStore
+- Track titles, artists, albums, durations and folder grouping
+- Searchable local library
+- Folder browser
+- Persistent favorites
+- Persistent playlists (create a playlist and add tracks)
+- Persistent play counts and a most-played list
+- Media3 ExoPlayer playback
+- Seek slider with elapsed / total time
+- 10-band EQ controls mapped to the nearest bands exposed by the device's Android Equalizer
+- BassBoost and Virtualizer controls where supported by the device
+- Dark graphite / warm coral Compose interface
 
-## Audio notes
-Android audio effects are device-dependent. This app does not claim to implement licensed Dolby Atmos.
+## Audio limitations
+Android audio effects vary by phone, Android version and audio route. The spatial control uses Android's Virtualizer effect when available. This app does not include licensed Dolby Atmos processing and cannot override a phone's system audio stack.
 
 ## Build
-Requires JDK 17, Android SDK 35, and Gradle 8.9:
-```bash
-gradle :app:assembleDebug
-```
+The GitHub Actions workflow builds a release APK on pushes to `main`, can be run manually from the Actions tab, and publishes APKs for version tags.
 
-## Persistent signing
-Keep the same signing key for every update. Generate once on a trusted computer:
+## Permanent APK signing
+A single signing key must be reused for every update. Generate a keystore once on a trusted computer and back it up securely:
 ```bash
 keytool -genkeypair -v -keystore sonora-release.jks -alias sonora -keyalg RSA -keysize 2048 -validity 10000
 base64 -w 0 sonora-release.jks
 ```
-Add the base64 output and credentials as GitHub Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Back up the keystore securely. Never commit it.
+In GitHub repository Settings → Secrets and variables → Actions, add:
+- `ANDROID_KEYSTORE_BASE64` — base64 output of the keystore
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` — for the command above, `sonora`
+- `ANDROID_KEY_PASSWORD`
 
-Push a version tag such as `v1.0.1` to publish a release. Increase `versionCode` for each release.
+Never commit the keystore or passwords. Losing the original key prevents in-place updates of the installed app.
 
-## Planned next pass
-Full EQ mapping and presets; folder browser; persistent playlists, favourites and play counts; lock-screen controls; seek/time and queue; artwork, album and artist pages; gapless and crossfade.
+## Next development milestones
+- Background playback service and Android lock-screen / notification controls
+- Full-screen now-playing view, queue and previous/next
+- Album art and artist / album views
+- More EQ presets, configurable preamp and effect capability detection
+- Gapless playback and crossfade
+- Automated build verification and signed APK delivery
