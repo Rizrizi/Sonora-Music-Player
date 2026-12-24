@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.ln
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String, val folder: String)
 
@@ -180,7 +182,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L)
+                        if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L, { target -> player?.seekTo(target) })
                     }
                 }
             }
@@ -217,10 +219,13 @@ class MainActivity : ComponentActivity() {
             equalizer?.let { eq ->
                 eq.enabled = enabled
                 val range = eq.bandLevelRange
-                val count = eq.numberOfBands.toInt()
-                for (i in 0 until minOf(count, bands.size)) {
-                    val level = (bands[i] * range[1]).toInt().coerceIn(range[0].toInt(), range[1].toInt())
-                    eq.setBandLevel(i.toShort(), level.toShort())
+                val uiFrequencies = listOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
+                for (band in 0 until eq.numberOfBands.toInt()) {
+                    val centerHz = (eq.getCenterFreq(band.toShort()) / 1000f).coerceAtLeast(1f)
+                    val uiIndex = uiFrequencies.indices.minByOrNull { abs(ln(uiFrequencies[it] / centerHz)) } ?: continue
+                    val normalized = bands.getOrElse(uiIndex) { 0f }.coerceIn(-1f, 1f)
+                    val level = if (normalized < 0f) normalized * -range[0] else normalized * range[1]
+                    eq.setBandLevel(band.toShort(), level.toInt().coerceIn(range[0].toInt(), range[1].toInt()).toShort())
                 }
             }
             bass?.let { it.setStrength((bassLevel * 1000).toInt().coerceIn(0, 1000).toShort()); it.enabled = enabled }
@@ -246,7 +251,7 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, favoriteIds:
     }
 }
 @Composable
-private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next: () -> Unit, position: Long, duration: Long) {
+private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next: () -> Unit, position: Long, duration: Long, seek: (Long) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Color(0xFF1B1E28)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF56352F)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D)) }
@@ -254,7 +259,17 @@ private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next
             IconButton(onClick = toggle) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.White) }
             IconButton(onClick = next) { Icon(Icons.Default.SkipNext, null, tint = Color.White) }
         }
-        LinearProgressIndicator(progress = { if (duration > 0) (position.toFloat() / duration).coerceIn(0f,1f) else 0f }, Modifier.fillMaxWidth().height(3.dp), color = Color(0xFFFF7952), trackColor = Color(0xFF393C46))
+        Slider(
+            value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+            onValueChange = { seek(it.toLong()) },
+            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+            modifier = Modifier.fillMaxWidth().height(24.dp),
+            colors = SliderDefaults.colors(thumbColor = Color(0xFFFF7952), activeTrackColor = Color(0xFFFF7952), inactiveTrackColor = Color(0xFF393C46))
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatTime(position), color = Color.Gray, fontSize = 9.sp)
+            Text(formatTime(duration), color = Color.Gray, fontSize = 9.sp)
+        }
     }
 }
 private fun formatTime(ms: Long): String = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
