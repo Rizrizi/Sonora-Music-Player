@@ -168,11 +168,22 @@ class MainActivity : ComponentActivity() {
                                         Text("Shape your sound from 31 Hz to 16 kHz", color = Color.Gray, fontSize = 12.sp)
                                         Spacer(Modifier.height(14.dp))
                                         val labels = listOf("31","62","125","250","500","1k","2k","4k","8k","16k")
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            bands.forEachIndexed { i, value ->
-                                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                                                    Slider(value, { v -> bands = bands.toMutableList().also { it[i] = v }; applyEq(bands, bassLevel, surround, eqOn) }, modifier = Modifier.height(150.dp).width(30.dp), valueRange = -1f..1f)
-                                                    Text(labels[i], fontSize = 8.sp, color = Color.Gray)
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            for (rowIndex in 0..1) {
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    for (columnIndex in 0..4) {
+                                                        val bandIndex = rowIndex * 5 + columnIndex
+                                                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                            Text(labels[bandIndex], fontSize = 10.sp, color = Color.Gray)
+                                                            Slider(
+                                                                value = bands[bandIndex],
+                                                                onValueChange = { v -> bands = bands.toMutableList().also { it[bandIndex] = v }; applyEq(bands, bassLevel, surround, eqOn) },
+                                                                valueRange = -1f..1f,
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                colors = SliderDefaults.colors(thumbColor = Color(0xFFFF7952), activeTrackColor = Color(0xFFFF7952))
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
