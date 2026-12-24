@@ -27,7 +27,7 @@ jobs:
       - name: Install Android 17 SDK platform
         run: |
           SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" --licenses || true
           yes | "$SDKMANAGER" "platforms;android-37"
       - name: Decode persistent upload key
         env:
