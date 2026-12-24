@@ -122,22 +122,66 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                         when(tab) {
                             "Listen" -> {
-                                Text("YOUR SOUND. YOUR WAY.", color = Color.Gray, fontSize = 10.sp, letterSpacing = 2.sp)
-                                Spacer(Modifier.height(12.dp))
-                                Box(Modifier.fillMaxWidth().height(196.dp).clip(RoundedCornerShape(30.dp)).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xCC6A3549), Color(0xAA37364F), Color(0xCC171923))))) {
-                                    Column(Modifier.align(Alignment.CenterStart).padding(22.dp)) {
-                                        Text("OFFLINE, UNLIMITED", color = Color(0xFFFFB18E), fontSize = 10.sp, letterSpacing = 2.sp)
-                                        Text("Sound,\nwithout limits.", fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
-                                        Text("Your music, beautifully played.", color = Color.LightGray, fontSize = 12.sp)
+                                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column {
+                                            Text("MADE FOR YOUR MOMENTS", color = Color(0xFFFF7892), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                                            Text("Your music", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Surface(color = Color.White.copy(alpha = 0.08f), shape = CircleShape, modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)) {
+                                            Icon(Icons.Default.Headphones, null, Modifier.padding(11.dp), tint = Color(0xFFFF7892))
+                                        }
                                     }
-                                    Icon(Icons.Default.GraphicEq, null, Modifier.align(Alignment.BottomEnd).padding(22.dp).size(76.dp), tint = Color(0xFFFF906C))
+                                    Spacer(Modifier.height(16.dp))
+                                    Box(Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(30.dp)).border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(30.dp))) {
+                                        val heroArt = tracks.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
+                                        if (heroArt != null) AsyncImage(model = heroArt, contentDescription = "Featured album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF653849), Color(0xFF35324E), Color(0xFF151722)))))
+                                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33101118), Color(0xDD090A10)))))
+                                        Column(Modifier.align(Alignment.BottomStart).padding(22.dp)) {
+                                            Text("SONORA • OFFLINE LISTENING", color = Color(0xFFFFB4C2), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                            Spacer(Modifier.height(8.dp))
+                                            Text("Every track.\nYour own soundtrack.", fontSize = 29.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            Spacer(Modifier.height(14.dp))
+                                            Surface(onClick = { if (tracks.isNotEmpty()) { current = 0; play(current, tracks); playCounts = libraryStore.recordPlay(tracks[0].id); playing = true; showNowPlaying = true } }, color = Color.White.copy(alpha = 0.18f), shape = RoundedCornerShape(30.dp), modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(30.dp))) {
+                                                Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(Icons.Default.PlayArrow, null, tint = Color.White)
+                                                    Spacer(Modifier.width(5.dp))
+                                                    Text("Play your music", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(24.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Recently added", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                                        items(tracks.take(12)) { track ->
+                                            Column(Modifier.width(132.dp).clickable {
+                                                current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true; showNowPlaying = true
+                                            }) {
+                                                Box(Modifier.size(132.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(Color(0xFF583746), Color(0xFF252B40))))) {
+                                                    if (!track.artworkUri.isNullOrBlank()) AsyncImage(model = track.artworkUri, contentDescription = track.album, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                                    else Icon(Icons.Default.Album, null, Modifier.align(Alignment.Center).size(48.dp), tint = Color.White.copy(alpha = 0.65f))
+                                                }
+                                                Spacer(Modifier.height(8.dp))
+                                                Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                Text(track.artist, maxLines = 1, color = Color.Gray, fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(24.dp))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Most played", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Text("TOP TRACKS", color = Color(0xFFFF7892), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
+                                    Spacer(Modifier.height(16.dp))
                                 }
-                                Spacer(Modifier.height(20.dp))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Most played", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                    Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
-                                }
-                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(3), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                             }
                             "Library", "Folders", "Playlists" -> {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your music") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
@@ -328,7 +372,10 @@ private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xDD35323D), Color(0xEE171820)))).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clickable { open() }, verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF292E43)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D)) }
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF292E43)))), contentAlignment = Alignment.Center) {
+                    if (!track?.artworkUri.isNullOrBlank()) AsyncImage(model = track?.artworkUri, contentDescription = "Current album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D))
+                }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track?.title ?: "Choose a song", maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 13.sp); Text(track?.artist ?: "Your offline library", color = Color.Gray, fontSize = 11.sp) }
             }
             IconButton(onClick = toggle) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.White) }
@@ -362,54 +409,63 @@ private fun NowPlayingSheet(
     onSeek: (Long) -> Unit,
     onSelect: (Track) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(22.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("NOW PLAYING", color = Color(0xFFFF906C), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFFF906C))
+    var showQueue by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(Color(0xFF090A10))) {
+        if (!track?.artworkUri.isNullOrBlank()) {
+            AsyncImage(model = track?.artworkUri, contentDescription = null, modifier = Modifier.fillMaxWidth().height(440.dp), contentScale = ContentScale.Crop)
+        } else {
+            Box(Modifier.fillMaxWidth().height(440.dp).background(Brush.linearGradient(listOf(Color(0xFF653849), Color(0xFF34324A), Color(0xFF11131C)))))
         }
-        Spacer(Modifier.height(20.dp))
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF34344A), Color(0xFF171923)))), contentAlignment = Alignment.Center) {
-            if (!track?.artworkUri.isNullOrBlank()) {
-                AsyncImage(model = track?.artworkUri, contentDescription = "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Album, null, Modifier.size(112.dp), tint = Color(0xFFFFB08E))
-                    Spacer(Modifier.height(12.dp))
-                    Text("SONORA", color = Color.White.copy(alpha = 0.65f), letterSpacing = 5.sp, fontSize = 12.sp)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x55101016), Color(0xCC090A10), Color(0xFF090A10)))))
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("NOW PLAYING", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                IconButton(onClick = { showQueue = !showQueue }) { Icon(Icons.Default.QueueMusic, "Show queue", tint = Color.White) }
+            }
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.05f))) {
+                if (!track?.artworkUri.isNullOrBlank()) AsyncImage(model = track?.artworkUri, contentDescription = "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Album, null, Modifier.size(104.dp), tint = Color(0xFFFFB4C2))
+                    Text("SONORA", color = Color.White.copy(alpha = 0.7f), letterSpacing = 5.sp, fontSize = 12.sp)
                 }
             }
-        }
-        Spacer(Modifier.height(22.dp))
-        Text(track?.title ?: "Choose a song", fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(track?.artist ?: "Offline music", color = Color.Gray, fontSize = 15.sp, maxLines = 1)
-        Slider(
-            value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
-            onValueChange = { onSeek(it.toLong()) },
-            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
-            colors = SliderDefaults.colors(thumbColor = Color(0xFFFF7952), activeTrackColor = Color(0xFFFF7952))
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(position), color = Color.Gray, fontSize = 11.sp)
-            Text(formatTime(duration), color = Color.Gray, fontSize = 11.sp)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onToggle, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color(0xFFFF7952))) {
-                Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(34.dp))
+            Spacer(Modifier.height(24.dp))
+            Text(track?.title ?: "Choose a song", fontSize = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = Color.White)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(track?.artist ?: "Your offline library", color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                Icon(Icons.Default.FavoriteBorder, "Favorite", tint = Color(0xFFFF8FA3))
             }
-            IconButton(onClick = onNext, modifier = Modifier.padding(start = 20.dp)) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("UP NEXT · " + tracks.size + " TRACKS", color = Color(0xFFFF906C), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        LazyColumn(Modifier.fillMaxWidth().weight(0.8f)) {
-            items(tracks) { item ->
-                Row(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.MusicNote, null, tint = if (item.id == track?.id) Color(0xFFFF906C) else Color.Gray)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(item.title, maxLines = 1, fontSize = 13.sp, color = if (item.id == track?.id) Color(0xFFFF906C) else Color.White)
-                        Text(item.artist, maxLines = 1, fontSize = 11.sp, color = Color.Gray)
+            Slider(value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f, onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..duration.coerceAtLeast(1L).toFloat(), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.25f)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatTime(position), color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp)
+                Text(formatTime(duration), color = Color.White.copy(alpha = 0.55f), fontSize = 10.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Shuffle, "Shuffle", tint = Color.White.copy(alpha = 0.7f))
+                IconButton(onClick = onToggle, modifier = Modifier.size(68.dp).clip(CircleShape).background(Color.White)) {
+                    Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color(0xFF11121A), modifier = Modifier.size(36.dp))
+                }
+                IconButton(onClick = onNext, modifier = Modifier.size(52.dp)) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
+                Icon(Icons.Default.Repeat, "Repeat", tint = Color.White.copy(alpha = 0.7f))
+            }
+            Spacer(Modifier.height(12.dp))
+            if (showQueue) {
+                Text("UP NEXT · ${tracks.size} TRACKS", color = Color(0xFFFF9CAF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 190.dp)) {
+                    items(tracks) { item ->
+                        Row(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (!item.artworkUri.isNullOrBlank()) AsyncImage(model = item.artworkUri, contentDescription = null, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(item.title, maxLines = 1, fontSize = 12.sp, color = if (item.id == track?.id) Color(0xFFFF9CAF) else Color.White)
+                                Text(item.artist, maxLines = 1, fontSize = 10.sp, color = Color.Gray)
+                            }
+                            Text(formatTime(item.duration), fontSize = 10.sp, color = Color.Gray)
+                        }
                     }
-                    Text(formatTime(item.duration), fontSize = 10.sp, color = Color.Gray)
                 }
+            } else {
+                Text("UP NEXT · ${tracks.size} TRACKS", color = Color.White.copy(alpha = 0.48f), fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().clickable { showQueue = true }.padding(8.dp))
             }
         }
     }
