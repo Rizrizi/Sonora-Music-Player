@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val dark = Color(0xFF090A0F)
+            val dark = Color(0xFF08090D)
             var tracks by remember { mutableStateOf(emptyList<Track>()) }
             var current by remember { mutableIntStateOf(0) }
             var showNowPlaying by remember { mutableStateOf(false) }
@@ -94,13 +95,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MaterialTheme(colorScheme = darkColorScheme(
-                background = dark, surface = Color(0xFF151720), primary = Color(0xFFFF6A3D),
-                secondary = Color(0xFFFFB36B), onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7)
+                background = dark, surface = Color(0xFF171923), primary = Color(0xFFFF375F),
+                secondary = Color(0xFFFF8FA3), onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7)
             )) {
                 Scaffold(
-                    containerColor = dark,
+                    containerColor = Color.Transparent,
                     bottomBar = {
-                        NavigationBar(containerColor = Color(0xFF11131A), contentColor = Color.White) {
+                        NavigationBar(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(26.dp)), containerColor = Color(0xCC171820), contentColor = Color.White) {
                             listOf("Listen", "Library", "Folders", "Playlists", "Settings").forEach { item ->
                                 NavigationBarItem(selected = tab == item, onClick = { tab = item },
                                     icon = { Icon(when(item) { "Listen" -> Icons.Default.GraphicEq; "Library" -> Icons.Default.LibraryMusic; "Folders" -> Icons.Default.Folder; "Playlists" -> Icons.Default.QueueMusic; else -> Icons.Default.Tune }, null) },
@@ -109,13 +110,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 ) { pad ->
-                    Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF25202A), Color(0xFF101116), Color(0xFF08090D)))).padding(pad).padding(horizontal = 18.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
-                                Text("SONORA", color = Color(0xFFFF7952), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                                Text(when(tab) { "Listen" -> "Good evening"; "Library" -> "Your library"; else -> tab }, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("SONORA", color = Color(0xFFFF5577), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.5.sp)
+                                Text(when(tab) { "Listen" -> "Listen now"; "Library" -> "Your library"; else -> tab }, fontSize = 29.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
-                            Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF20232D)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Headphones, null, tint = Color(0xFFFF8B64)) }
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Default.Headphones, null, tint = Color(0xFFFF8B64)) }
                         }
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -123,10 +124,10 @@ class MainActivity : ComponentActivity() {
                             "Listen" -> {
                                 Text("YOUR SOUND. YOUR WAY.", color = Color.Gray, fontSize = 10.sp, letterSpacing = 2.sp)
                                 Spacer(Modifier.height(12.dp))
-                                Box(Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF693A32), Color(0xFF272B40), Color(0xFF171923))))) {
+                                Box(Modifier.fillMaxWidth().height(196.dp).clip(RoundedCornerShape(30.dp)).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(Color(0xCC6A3549), Color(0xAA37364F), Color(0xCC171923))))) {
                                     Column(Modifier.align(Alignment.CenterStart).padding(22.dp)) {
                                         Text("OFFLINE, UNLIMITED", color = Color(0xFFFFB18E), fontSize = 10.sp, letterSpacing = 2.sp)
-                                        Text("Feel every\nfrequency.", fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                                        Text("Sound,\nwithout limits.", fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
                                         Text("Your music, beautifully played.", color = Color.LightGray, fontSize = 12.sp)
                                     }
                                     Icon(Icons.Default.GraphicEq, null, Modifier.align(Alignment.BottomEnd).padding(22.dp).size(76.dp), tint = Color(0xFFFF906C))
@@ -172,7 +173,7 @@ class MainActivity : ComponentActivity() {
                                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                                 Text("Audio experience", fontSize = 19.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(12.dp))
-                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF171A24)), shape = RoundedCornerShape(22.dp)) {
+                                Card(modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp)), colors = CardDefaults.cardColors(containerColor = Color(0xAA252630)), shape = RoundedCornerShape(24.dp)) {
                                     Column(Modifier.padding(18.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { Text("10-band equalizer", fontWeight = FontWeight.SemiBold); Switch(eqOn, { eqOn = it; applyEq(bands, bassLevel, surround, eqOn) }) }
                                         Text("Shape your sound from 31 Hz to 16 kHz", color = Color.Gray, fontSize = 12.sp)
@@ -232,7 +233,7 @@ class MainActivity : ComponentActivity() {
                         if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L, { target -> player?.seekTo(target) }, { showNowPlaying = true })
                         if (showNowPlaying && tracks.isNotEmpty()) {
                             Dialog(onDismissRequest = { showNowPlaying = false }) {
-                                Surface(Modifier.fillMaxWidth().fillMaxHeight(0.92f), shape = RoundedCornerShape(30.dp), color = Color(0xFF11131B)) {
+                                Surface(Modifier.fillMaxWidth().fillMaxHeight(0.92f).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(30.dp)), shape = RoundedCornerShape(30.dp), color = Color(0xFF171820)) {
                                     NowPlayingSheet(
                                         track = tracks.getOrNull(current), tracks = tracks, playing = playing,
                                         position = position, duration = player?.duration ?: 0L,
@@ -324,7 +325,7 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, favoriteIds:
 }
 @Composable
 private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next: () -> Unit, position: Long, duration: Long, seek: (Long) -> Unit, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Color(0xFF1B1E28)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xDD35323D), Color(0xEE171820)))).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clickable { open() }, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF292E43)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D)) }
