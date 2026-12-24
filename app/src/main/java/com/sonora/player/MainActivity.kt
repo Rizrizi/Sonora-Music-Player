@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
                                             Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
                                         }
                                     }
-                                    TrackList(tracks.filter { it.folder.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                    TrackList(tracks.filter { it.folder.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                                 } else if (tab == "Playlists") {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         OutlinedTextField(playlistName, { playlistName = it }, Modifier.weight(1f), placeholder = { Text("New playlist name") }, singleLine = true)
@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { playlists.keys.forEach { name -> FilterChip(selected = selectedPlaylist == name, onClick = { selectedPlaylist = name }, label = { Text(name) }) } }
                                     val playlistTracks = tracks.filter { it.id in playlists[selectedPlaylist].orEmpty() }
                                     if (selectedPlaylist.isNotBlank()) Text("Tap + on a song to add it to $selectedPlaylist", color = Color.Gray, fontSize = 11.sp)
-                                    TrackList(playlistTracks, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                    TrackList(playlistTracks, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                                     Text("Add songs", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                                     TrackList(tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) }, onAddToPlaylist = { if (selectedPlaylist.isNotBlank()) playlists = libraryStore.addToPlaylist(selectedPlaylist, it.id) })
                                 } else {
@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                                         listOf("Songs", "Top trends", "Favorites").forEach { chip -> FilterChip(selected = libraryFilter == chip, onClick = { libraryFilter = chip }, label = { Text(chip) }) }
                                     }
                                     val filtered = when (libraryFilter) { "Top trends" -> tracks.sortedByDescending { playCounts[it.id] ?: 0 }; "Favorites" -> tracks.filter { it.id in favorites }; else -> tracks }
-                                    TrackList(filtered.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                    TrackList(filtered.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                                 }
                             }
                             "Settings" -> {
