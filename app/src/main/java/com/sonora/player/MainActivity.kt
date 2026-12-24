@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
                                     Text("Recently added", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
                                 }
-                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites) { favorites = libraryStore.toggleFavorite(it.id) }
+                                TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
                             }
                             "Library", "Folders", "Playlists" -> {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your music") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
