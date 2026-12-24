@@ -4,13 +4,15 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Retrieves user-requested lyrics from LRCLIB.
  * The service returns synced LRC when available, otherwise plain text.
  */
 object LyricsRepository {
-    fun fetch(track: Track): String? {
+    suspend fun fetch(track: Track): String? = withContext(Dispatchers.IO) {
         val params = buildList {
             add("track_name=" + encode(track.title))
             add("artist_name=" + encode(track.artist))
