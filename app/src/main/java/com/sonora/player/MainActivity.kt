@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
             var bassLevel by remember { mutableFloatStateOf(0.55f) }
             var surround by remember { mutableFloatStateOf(0.35f) }
             var bands by remember { mutableStateOf(List(10) { 0f }) }
+            var eqPreset by remember { mutableStateOf("Flat") }
             var position by remember { mutableLongStateOf(0L) }
             var favorites by remember { mutableStateOf(libraryStore.favorites()) }
             var playCounts by remember { mutableStateOf(libraryStore.playCounts()) }
@@ -170,7 +172,27 @@ class MainActivity : ComponentActivity() {
                                     Column(Modifier.padding(18.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { Text("10-band equalizer", fontWeight = FontWeight.SemiBold); Switch(eqOn, { eqOn = it; applyEq(bands, bassLevel, surround, eqOn) }) }
                                         Text("Shape your sound from 31 Hz to 16 kHz", color = Color.Gray, fontSize = 12.sp)
-                                        Spacer(Modifier.height(14.dp))
+                                        Spacer(Modifier.height(10.dp))
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            items(listOf("Flat", "Bass", "Vocal", "Acoustic", "Treble")) { preset ->
+                                                FilterChip(
+                                                    selected = eqPreset == preset,
+                                                    onClick = {
+                                                        eqPreset = preset
+                                                        bands = when (preset) {
+                                                            "Bass" -> listOf(0.85f, 0.75f, 0.55f, 0.25f, 0f, -0.05f, 0.05f, 0.1f, 0.15f, 0.2f)
+                                                            "Vocal" -> listOf(-0.15f, -0.1f, 0.05f, 0.25f, 0.45f, 0.5f, 0.35f, 0.15f, 0.05f, 0f)
+                                                            "Acoustic" -> listOf(0.2f, 0.15f, 0.05f, 0.15f, 0.25f, 0.2f, 0.25f, 0.3f, 0.2f, 0.15f)
+                                                            "Treble" -> listOf(-0.2f, -0.1f, 0f, 0.05f, 0.1f, 0.15f, 0.25f, 0.45f, 0.55f, 0.5f)
+                                                            else -> List(10) { 0f }
+                                                        }
+                                                        applyEq(bands, bassLevel, surround, eqOn)
+                                                    },
+                                                    label = { Text(preset) }
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(12.dp))
                                         val labels = listOf("31","62","125","250","500","1k","2k","4k","8k","16k")
                                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                             for (rowIndex in 0..1) {
