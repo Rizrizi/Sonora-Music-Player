@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Spacer(Modifier.height(20.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Recently added", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Text("Most played", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text("${tracks.size} songs", color = Color.Gray, fontSize = 12.sp)
                                 }
                                 TrackList(tracks.sortedByDescending { playCounts[it.id] ?: 0 }.take(5), { track -> current = tracks.indexOf(track); play(current, tracks); playCounts = libraryStore.recordPlay(track.id); playing = true }, favorites, onToggleFavorite = { favorites = libraryStore.toggleFavorite(it.id) })
@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your music") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp))
                                 Spacer(Modifier.height(12.dp))
                                 if (tab == "Folders") {
-                                    tracks.groupBy { it.folder }.toSortedMap().forEach { (folder, songs) ->
+                                    if (query.isBlank()) tracks.groupBy { it.folder }.toSortedMap().forEach { (folder, songs) ->
                                         Row(Modifier.fillMaxWidth().clickable { query = folder }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.Folder, null, tint = Color(0xFFFF8B64)); Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(folder, fontWeight = FontWeight.SemiBold); Text("${songs.size} tracks", color = Color.Gray, fontSize = 11.sp) }
                                             Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
