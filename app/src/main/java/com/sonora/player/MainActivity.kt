@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
             val dark = Color(0xFF090A0F)
             var tracks by remember { mutableStateOf(emptyList<Track>()) }
             var current by remember { mutableIntStateOf(0) }
+            var showNowPlaying by remember { mutableStateOf(false) }
             var playing by remember { mutableStateOf(false) }
             var tab by remember { mutableStateOf("Listen") }
             var query by remember { mutableStateOf("") }
@@ -197,7 +199,21 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L, { target -> player?.seekTo(target) })
+                        if (tracks.isNotEmpty()) MiniPlayer(tracks.getOrNull(current), playing, { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } }, { current = (current + 1) % tracks.size; play(current, tracks); playing = true }, position, player?.duration ?: 0L, { target -> player?.seekTo(target) }, { showNowPlaying = true })
+                        if (showNowPlaying && tracks.isNotEmpty()) {
+                            Dialog(onDismissRequest = { showNowPlaying = false }) {
+                                Surface(Modifier.fillMaxWidth().fillMaxHeight(0.92f), shape = RoundedCornerShape(30.dp), color = Color(0xFF11131B)) {
+                                    NowPlayingSheet(
+                                        track = tracks.getOrNull(current), tracks = tracks, playing = playing,
+                                        position = position, duration = player?.duration ?: 0L,
+                                        onToggle = { if (playing) { player?.pause(); playing = false } else { if (player?.mediaItemCount == 0) play(current, tracks); player?.play(); playing = true } },
+                                        onNext = { current = (current + 1) % tracks.size; play(current, tracks); playing = true },
+                                        onSeek = { player?.seekTo(it) },
+                                        onSelect = { selected -> current = tracks.indexOf(selected).coerceAtLeast(0); play(current, tracks); playCounts = libraryStore.recordPlay(selected.id); playing = true }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -264,11 +280,13 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, favoriteIds:
     }
 }
 @Composable
-private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next: () -> Unit, position: Long, duration: Long, seek: (Long) -> Unit) {
+private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next: () -> Unit, position: Long, duration: Long, seek: (Long) -> Unit, open: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)).background(Color(0xFF1B1E28)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF56352F)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D)) }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track?.title ?: "Choose a song", maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 13.sp); Text(track?.artist ?: "Your offline library", color = Color.Gray, fontSize = 11.sp) }
+            Row(Modifier.weight(1f).clickable { open() }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF292E43)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Color(0xFFFFA17D)) }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(track?.title ?: "Choose a song", maxLines = 1, fontWeight = FontWeight.SemiBold, fontSize = 13.sp); Text(track?.artist ?: "Your offline library", color = Color.Gray, fontSize = 11.sp) }
+            }
             IconButton(onClick = toggle) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.White) }
             IconButton(onClick = next) { Icon(Icons.Default.SkipNext, null, tint = Color.White) }
         }
@@ -286,3 +304,65 @@ private fun MiniPlayer(track: Track?, playing: Boolean, toggle: () -> Unit, next
     }
 }
 private fun formatTime(ms: Long): String = "%d:%02d".format(ms / 60000, (ms / 1000) % 60)
+
+
+@Composable
+private fun NowPlayingSheet(
+    track: Track?,
+    tracks: List<Track>,
+    playing: Boolean,
+    position: Long,
+    duration: Long,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onSelect: (Track) -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(22.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("NOW PLAYING", color = Color(0xFFFF906C), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFFF906C))
+        }
+        Spacer(Modifier.height(20.dp))
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF34344A), Color(0xFF171923)))), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Album, null, Modifier.size(112.dp), tint = Color(0xFFFFB08E))
+                Spacer(Modifier.height(12.dp))
+                Text("SONORA", color = Color.White.copy(alpha = 0.65f), letterSpacing = 5.sp, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(track?.title ?: "Choose a song", fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(track?.artist ?: "Offline music", color = Color.Gray, fontSize = 15.sp, maxLines = 1)
+        Slider(
+            value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+            onValueChange = { onSeek(it.toLong()) },
+            valueRange = 0f..duration.coerceAtLeast(1L).toFloat(),
+            colors = SliderDefaults.colors(thumbColor = Color(0xFFFF7952), activeTrackColor = Color(0xFFFF7952))
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatTime(position), color = Color.Gray, fontSize = 11.sp)
+            Text(formatTime(duration), color = Color.Gray, fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onToggle, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color(0xFFFF7952))) {
+                Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(34.dp))
+            }
+            IconButton(onClick = onNext, modifier = Modifier.padding(start = 20.dp)) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("UP NEXT · " + tracks.size + " TRACKS", color = Color(0xFFFF906C), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        LazyColumn(Modifier.fillMaxWidth().weight(0.8f)) {
+            items(tracks) { item ->
+                Row(Modifier.fillMaxWidth().clickable { onSelect(item) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.MusicNote, null, tint = if (item.id == track?.id) Color(0xFFFF906C) else Color.Gray)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(item.title, maxLines = 1, fontSize = 13.sp, color = if (item.id == track?.id) Color(0xFFFF906C) else Color.White)
+                        Text(item.artist, maxLines = 1, fontSize = 11.sp, color = Color.Gray)
+                    }
+                    Text(formatTime(item.duration), fontSize = 10.sp, color = Color.Gray)
+                }
+            }
+        }
+    }
+}
