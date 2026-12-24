@@ -44,3 +44,11 @@ Keep `sonora-release.jks` and its passwords backed up privately. Never commit th
 
 ## Remaining quality work
 The project still needs device testing for background playback, audio-effect compatibility, Android 13+ notification behavior, album-art availability, and install/update flows. Gapless playback, crossfade, artist/album detail pages, accessibility review, and a signed release should be treated as later milestones rather than assumed complete.
+
+
+## Google Play publication preparation
+
+- The release workflow builds a Play Store Android App Bundle (AAB) alongside the APK.
+- Configure the four repository Actions secrets listed above before expecting signed release artifacts. Use Play App Signing in Play Console; keep the upload keystore and its passwords in a secure backup.
+- A privacy-policy draft is in docs/privacy-policy.md. Complete its support email, verify it against final app behavior, and publish it at a stable public HTTPS URL (for example, by enabling GitHub Pages for the docs folder) before Play submission.
+- New personal Play Console accounts generally need a closed test with at least 12 opted-in testers for 14 continuous days before applying for production access. Check the current Play Console requirements for your account.
