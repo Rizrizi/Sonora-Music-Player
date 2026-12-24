@@ -255,7 +255,6 @@ class MainActivity : ComponentActivity() {
         val metadata = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
         val mediaItem = MediaItem.Builder().setUri(item.uri).setMediaMetadata(metadata).build()
         player?.setMediaItem(mediaItem); player?.prepare(); player?.play()
-        applyEq(bands = List(10) { 0f }, bassLevel = 0.55f, surround = 0.35f, enabled = true)
     }
 
     private fun applyEq(bands: List<Float>, bassLevel: Float, surround: Float, enabled: Boolean) {
