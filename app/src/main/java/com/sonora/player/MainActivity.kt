@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +44,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.ln
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String, val folder: String)
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String, val folder: String, val artworkUri: String?)
 
 class MainActivity : ComponentActivity() {
     private var player: MediaController? = null
@@ -239,13 +241,14 @@ class MainActivity : ComponentActivity() {
 
     private fun loadTracks(): List<Track> {
         val list = mutableListOf<Track>()
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.ALBUM_ID)
         contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
             val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID); val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-            val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST); val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM); val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION); val data = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+            val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST); val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM); val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION); val data = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA); val albumId = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             while (c.moveToNext()) { val songId = c.getLong(id); val uri = android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
                 val path = c.getString(data).orEmpty(); val folder = path.substringBeforeLast("/", "Music").substringAfterLast("/").ifBlank { "Music" }
-                list.add(Track(songId, c.getString(title) ?: "Unknown", c.getString(artist) ?: "Unknown artist", c.getString(album) ?: "", c.getLong(duration), uri.toString(), folder)) }
+                val artUri = android.content.ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, c.getLong(albumId)).toString()
+                list.add(Track(songId, c.getString(title) ?: "Unknown", c.getString(artist) ?: "Unknown artist", c.getString(album) ?: "", c.getLong(duration), uri.toString(), folder, artUri)) }
         }
         return list
     }
@@ -269,7 +272,11 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, favoriteIds:
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 310.dp)) {
         items(tracks) { track ->
             Row(Modifier.fillMaxWidth().clickable { onPlay(track) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF56352F), Color(0xFF252A3A)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color(0xFFFFA17D)) }
+                if (!track.artworkUri.isNullOrBlank()) {
+                    AsyncImage(model = track.artworkUri, contentDescription = null, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                } else {
+                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF56352F), Color(0xFF252A3A)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color(0xFFFFA17D)) }
+                }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(track.title, maxLines = 1, fontWeight = FontWeight.SemiBold); Text(track.artist, maxLines = 1, color = Color.Gray, fontSize = 12.sp) }
                 Text(formatTime(track.duration), color = Color.Gray, fontSize = 11.sp)
                 IconButton(onClick = { onToggleFavorite(track) }, modifier = Modifier.size(34.dp)) { Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favorite", tint = if (track.id in favoriteIds) Color(0xFFFF7952) else Color.Gray, modifier = Modifier.size(18.dp)) }
@@ -324,10 +331,14 @@ private fun NowPlayingSheet(
         }
         Spacer(Modifier.height(20.dp))
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Color(0xFF75483D), Color(0xFF34344A), Color(0xFF171923)))), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Album, null, Modifier.size(112.dp), tint = Color(0xFFFFB08E))
-                Spacer(Modifier.height(12.dp))
-                Text("SONORA", color = Color.White.copy(alpha = 0.65f), letterSpacing = 5.sp, fontSize = 12.sp)
+            if (!track?.artworkUri.isNullOrBlank()) {
+                AsyncImage(model = track?.artworkUri, contentDescription = "Album artwork", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Album, null, Modifier.size(112.dp), tint = Color(0xFFFFB08E))
+                    Spacer(Modifier.height(12.dp))
+                    Text("SONORA", color = Color.White.copy(alpha = 0.65f), letterSpacing = 5.sp, fontSize = 12.sp)
+                }
             }
         }
         Spacer(Modifier.height(22.dp))
