@@ -247,17 +247,25 @@ class MainActivity : ComponentActivity() {
             val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST); val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM); val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION); val data = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA); val albumId = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             while (c.moveToNext()) { val songId = c.getLong(id); val uri = android.content.ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
                 val path = c.getString(data).orEmpty(); val folder = path.substringBeforeLast("/", "Music").substringAfterLast("/").ifBlank { "Music" }
-                val artUri = android.content.ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, c.getLong(albumId)).toString()
+                val artUri = "content://media/external/audio/albumart/" + c.getLong(albumId)
                 list.add(Track(songId, c.getString(title) ?: "Unknown", c.getString(artist) ?: "Unknown artist", c.getString(album) ?: "", c.getLong(duration), uri.toString(), folder, artUri)) }
         }
         return list
     }
 
     private fun play(index: Int, tracks: List<Track>) {
-        val item = tracks.getOrNull(index) ?: return
-        val metadata = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
-        val mediaItem = MediaItem.Builder().setUri(item.uri).setMediaMetadata(metadata).build()
-        player?.setMediaItem(mediaItem); player?.prepare(); player?.play()
+        if (tracks.isEmpty() || index !in tracks.indices) return
+        val queue = tracks.map { item ->
+            val metadata = MediaMetadata.Builder()
+                .setTitle(item.title)
+                .setArtist(item.artist)
+                .setAlbumTitle(item.album)
+                .build()
+            MediaItem.Builder().setUri(item.uri).setMediaMetadata(metadata).build()
+        }
+        player?.setMediaItems(queue, index, 0L)
+        player?.prepare()
+        player?.play()
     }
 
     private fun applyEq(bands: List<Float>, bassLevel: Float, surround: Float, enabled: Boolean) {
