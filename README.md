@@ -1,45 +1,46 @@
 # Sonora — offline music player
 
-A native Android / Jetpack Compose music player starter with a premium, Apple-inspired dark visual direction.
+A native Android / Jetpack Compose offline music player with a dark graphite and warm-coral visual direction, designed for modern Android phones.
 
-## Implemented in the current source
-- Offline device music scanning through Android MediaStore
-- Track titles, artists, albums, durations and folder grouping
-- Searchable local library
-- Folder browser
-- Persistent favorites
-- Persistent playlists (create a playlist and add tracks)
-- Persistent play counts and a most-played list
-- Media3 ExoPlayer playback
-- Seek slider with elapsed / total time
-- 10-band EQ controls mapped to the nearest bands exposed by the device's Android Equalizer
-- BassBoost and Virtualizer controls where supported by the device
-- Dark graphite / warm coral Compose interface
+## Current implementation
+- Scans local audio using Android MediaStore; no streaming account required
+- Displays track title, artist, album, duration, folder and local album artwork
+- Searchable song library, folder browser, favorites and persistent playlists
+- Locally stored play counts and most-played ranking
+- Media3 ExoPlayer managed by a dedicated MediaSessionService
+- Background playback foundation with Android media-session integration and system transport controls
+- Media-session metadata for lock-screen / notification presentation
+- Full-screen Now Playing view with seek control and an in-app queue
+- 10-band EQ mapped to the nearest bands exposed by the device
+- Bass enhancement and Android Virtualizer controls where supported
+- EQ presets: Flat, Bass, Vocal, Acoustic and Treble
+- Responsive Compose interface with a mini-player and bottom navigation
 
-## Audio limitations
-Android audio effects vary by phone, Android version and audio route. The spatial control uses Android's Virtualizer effect when available. This app does not include licensed Dolby Atmos processing and cannot override a phone's system audio stack.
+## Important audio notes
+Audio effects depend on Android device support and the active audio route. The spatial slider uses Android's Virtualizer effect when available. Sonora does not contain licensed Dolby Atmos processing and cannot replace or override a phone's system audio engine.
 
-## Build
-The GitHub Actions workflow builds a release APK on pushes to `main`, can be run manually from the Actions tab, and publishes APKs for version tags.
+## Build and APK delivery
+GitHub Actions builds both debug and release variants on pushes to `main`. The release APK is uploaded as the `sonora-release-apk` workflow artifact. Version tags beginning with `v` publish a GitHub Release. The workflow cancels older runs for the same ref so the latest commit gets build priority.
 
-## Permanent APK signing
-A single signing key must be reused for every update. Generate a keystore once on a trusted computer and back it up securely:
+Open the repository's **Actions** tab to inspect build status and download artifacts. An APK is not considered verified until the workflow completes successfully.
+
+## Permanent signing (one-time setup)
+Use the same private signing key for every future update. On Android, this can be generated in Termux (or on a trusted computer) with OpenJDK:
+
 ```bash
+pkg update
+pkg install openjdk-17 coreutils
 keytool -genkeypair -v -keystore sonora-release.jks -alias sonora -keyalg RSA -keysize 2048 -validity 10000
 base64 -w 0 sonora-release.jks
 ```
-In GitHub repository Settings → Secrets and variables → Actions, add:
-- `ANDROID_KEYSTORE_BASE64` — base64 output of the keystore
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS` — for the command above, `sonora`
-- `ANDROID_KEY_PASSWORD`
 
-Never commit the keystore or passwords. Losing the original key prevents in-place updates of the installed app.
+In GitHub repository **Settings → Secrets and variables → Actions**, create these repository secrets:
+- `ANDROID_KEYSTORE_BASE64` — complete base64 output
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password
+- `ANDROID_KEY_ALIAS` — `sonora` for the command above
+- `ANDROID_KEY_PASSWORD` — key password
 
-## Next development milestones
-- Background playback service and Android lock-screen / notification controls
-- Full-screen now-playing view, queue and previous/next
-- Album art and artist / album views
-- More EQ presets, configurable preamp and effect capability detection
-- Gapless playback and crossfade
-- Automated build verification and signed APK delivery
+Keep `sonora-release.jks` and its passwords backed up privately. Never commit them or send them in chat. If the original signing key is lost, Android will not accept future APKs as in-place updates over an installation signed with that key.
+
+## Remaining quality work
+The project still needs device testing for background playback, audio-effect compatibility, Android 13+ notification behavior, album-art availability, and install/update flows. Gapless playback, crossfade, artist/album detail pages, accessibility review, and a signed release should be treated as later milestones rather than assumed complete.
