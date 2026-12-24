@@ -32,7 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.ln
@@ -40,7 +43,8 @@ import kotlin.math.ln
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: String, val folder: String)
 
 class MainActivity : ComponentActivity() {
-    private var player: ExoPlayer? = null
+    private var player: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
     private var equalizer: Equalizer? = null
     private var bass: BassBoost? = null
     private var virtualizer: Virtualizer? = null
@@ -48,7 +52,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        player = ExoPlayer.Builder(this).build()
         setContent {
             val dark = Color(0xFF090A0F)
             var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -189,6 +192,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        val token = SessionToken(this, android.content.ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            try { player = future.get() } catch (_: Exception) { }
+        }, androidx.core.content.ContextCompat.getMainExecutor(this))
+    }
+
+    override fun onStop() {
+        player = null
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        super.onStop()
+    }
+
     private fun loadTracks(): List<Track> {
         val list = mutableListOf<Track>()
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA)
@@ -205,7 +225,7 @@ class MainActivity : ComponentActivity() {
     private fun play(index: Int, tracks: List<Track>) {
         val item = tracks.getOrNull(index) ?: return
         player?.setMediaItem(MediaItem.fromUri(item.uri)); player?.prepare(); player?.play()
-        val session = player?.audioSessionId ?: 0
+        val session = 0
         try {
             equalizer?.release(); bass?.release(); virtualizer?.release()
             equalizer = Equalizer(0, session).apply { enabled = true }
@@ -233,7 +253,7 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {}
     }
 
-    override fun onDestroy() { player?.release(); equalizer?.release(); bass?.release(); virtualizer?.release(); super.onDestroy() }
+    override fun onDestroy() { equalizer?.release(); bass?.release(); virtualizer?.release(); super.onDestroy() }
 }
 
 @Composable
