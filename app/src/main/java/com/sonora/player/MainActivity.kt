@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -224,33 +225,14 @@ class MainActivity : ComponentActivity() {
 
     private fun play(index: Int, tracks: List<Track>) {
         val item = tracks.getOrNull(index) ?: return
-        player?.setMediaItem(MediaItem.fromUri(item.uri)); player?.prepare(); player?.play()
-        val session = 0
-        try {
-            equalizer?.release(); bass?.release(); virtualizer?.release()
-            equalizer = Equalizer(0, session).apply { enabled = true }
-            bass = BassBoost(0, session).apply { setStrength(650.toShort()); enabled = true }
-            virtualizer = Virtualizer(0, session).apply { setStrength(400.toShort()); enabled = true }
-        } catch (_: Exception) {}
+        val metadata = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
+        val mediaItem = MediaItem.Builder().setUri(item.uri).setMediaMetadata(metadata).build()
+        player?.setMediaItem(mediaItem); player?.prepare(); player?.play()
+        applyEq(bands = List(10) { 0f }, bassLevel = 0.55f, surround = 0.35f, enabled = true)
     }
 
     private fun applyEq(bands: List<Float>, bassLevel: Float, surround: Float, enabled: Boolean) {
-        try {
-            equalizer?.let { eq ->
-                eq.enabled = enabled
-                val range = eq.bandLevelRange
-                val uiFrequencies = listOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
-                for (band in 0 until eq.numberOfBands.toInt()) {
-                    val centerHz = (eq.getCenterFreq(band.toShort()) / 1000f).coerceAtLeast(1f)
-                    val uiIndex = uiFrequencies.indices.minByOrNull { abs(ln(uiFrequencies[it] / centerHz)) } ?: continue
-                    val normalized = bands.getOrElse(uiIndex) { 0f }.coerceIn(-1f, 1f)
-                    val level = if (normalized < 0f) normalized * -range[0] else normalized * range[1]
-                    eq.setBandLevel(band.toShort(), level.toInt().coerceIn(range[0].toInt(), range[1].toInt()).toShort())
-                }
-            }
-            bass?.let { it.setStrength((bassLevel * 1000).toInt().coerceIn(0, 1000).toShort()); it.enabled = enabled }
-            virtualizer?.let { it.setStrength((surround * 1000).toInt().coerceIn(0, 1000).toShort()); it.enabled = enabled }
-        } catch (_: Exception) {}
+        PlaybackService.instance?.applyAudioEffects(bands, bassLevel, surround, enabled)
     }
 
     override fun onDestroy() { equalizer?.release(); bass?.release(); virtualizer?.release(); super.onDestroy() }
