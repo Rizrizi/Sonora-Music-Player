@@ -12,7 +12,7 @@ val hasReleaseSigning = !signingStorePath.isNullOrBlank() && !signingStorePasswo
 
 android {
     namespace = "com.sonora.player"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.sonora.player"
         minSdk = 26
