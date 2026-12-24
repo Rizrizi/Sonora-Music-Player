@@ -69,6 +69,10 @@ class MainActivity : ComponentActivity() {
             var playing by remember { mutableStateOf(false) }
             var tab by remember { mutableStateOf("Listen") }
             var query by remember { mutableStateOf("") }
+            var downloadUrl by remember { mutableStateOf("") }
+            var downloadName by remember { mutableStateOf("") }
+            var downloadMessage by remember { mutableStateOf("") }
+            var playlistUrl by remember { mutableStateOf("") }
             var eqOn by remember { mutableStateOf(true) }
             var bassLevel by remember { mutableFloatStateOf(0.55f) }
             var surround by remember { mutableFloatStateOf(0.35f) }
@@ -238,6 +242,84 @@ class MainActivity : ComponentActivity() {
                                         Icon(Icons.Default.OpenInNew, null)
                                         Spacer(Modifier.width(8.dp))
                                         Text("Open in YouTube Music")
+                                    }
+                                    Spacer(Modifier.height(14.dp))
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(22.dp)),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xAA252630)),
+                                        shape = RoundedCornerShape(22.dp)
+                                    ) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text("Import a playlist", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                            Text("Paste a Spotify or YouTube Music playlist link to open it in its official app. Sonora can add tracks from audio files you own or are licensed to download.", color = Color.Gray, fontSize = 11.sp)
+                                            OutlinedTextField(
+                                                value = playlistUrl, onValueChange = { playlistUrl = it },
+                                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                                placeholder = { Text("Paste playlist link") },
+                                                leadingIcon = { Icon(Icons.Default.Link, null) },
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    val parsed = runCatching { android.net.Uri.parse(playlistUrl.trim()) }.getOrNull()
+                                                    val host = parsed?.host.orEmpty().lowercase()
+                                                    if (parsed?.scheme in listOf("https", "http") && (host.contains("spotify.com") || host.contains("youtube.com") || host == "youtu.be")) {
+                                                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, parsed))
+                                                    } else downloadMessage = "Enter a valid Spotify or YouTube Music playlist link."
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39313E))
+                                            ) {
+                                                Icon(Icons.Default.OpenInNew, null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("Open playlist")
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(14.dp))
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(22.dp)),
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xAA252630)),
+                                        shape = RoundedCornerShape(22.dp)
+                                    ) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Default.Download, null, tint = Color(0xFFFF8B64))
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("Download audio you can use", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                            Text("Paste a direct audio-file URL from a source that permits downloading. Files are saved to your phone's Music folder. Protected Spotify and YouTube Music streams are not extracted.", color = Color.Gray, fontSize = 11.sp)
+                                            OutlinedTextField(
+                                                value = downloadUrl, onValueChange = { downloadUrl = it },
+                                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                                placeholder = { Text("https://example.com/track.mp3") },
+                                                leadingIcon = { Icon(Icons.Default.Link, null) },
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                            OutlinedTextField(
+                                                value = downloadName, onValueChange = { downloadName = it },
+                                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                                placeholder = { Text("File name (optional)") },
+                                                leadingIcon = { Icon(Icons.Default.MusicNote, null) },
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    val result = AudioDownload.enqueue(this@MainActivity, downloadUrl, downloadName)
+                                                    downloadMessage = result.fold(
+                                                        onSuccess = { "Download queued. Check your Android download notification." },
+                                                        onFailure = { it.message ?: "Could not queue this download." }
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5577))
+                                            ) {
+                                                Icon(Icons.Default.Download, null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("Save to Music folder")
+                                            }
+                                            if (downloadMessage.isNotBlank()) Text(downloadMessage, color = Color(0xFFFFB4C2), fontSize = 11.sp)
+                                        }
                                     }
                                     Spacer(Modifier.height(14.dp))
                                     OutlinedTextField(
